@@ -269,6 +269,13 @@ function registerIpc() {
     return { ...res, status: secrets.status() };
   });
 
+  ipcMain.handle('itachi:ai:models', async (_evt, payload) => {
+    const provider = payload?.provider || db.getSetting('provider', 'gemini');
+    const apiKey = payload?.apiKey || secrets.get(provider);
+    const customBaseUrl = payload?.customBaseUrl || db.getSetting('customBaseUrl', 'http://localhost:11434/v1');
+    return ai.listModels({ provider, apiKey, customBaseUrl });
+  });
+
   ipcMain.handle('itachi:ai:test', async (_evt, payload) => {
     const provider = payload?.provider || db.getSetting('provider', 'gemini');
     const apiKey = payload?.apiKey || secrets.get(provider);
@@ -286,6 +293,12 @@ function registerIpc() {
     if (/^https?:\/\//i.test(String(url || ''))) {
       shell.openExternal(url);
     }
+  });
+
+  ipcMain.handle('itachi:openDataDir', () => {
+    const dataDir = path.join(app.getPath('userData'), 'data');
+    fs.mkdirSync(dataDir, { recursive: true });
+    return shell.openPath(dataDir);
   });
 
   ipcMain.handle('itachi:openPath', (_evt, p) => {

@@ -13,6 +13,8 @@
     <div class="hud-frame" aria-hidden="true">
       <div class="edge-ticks left"></div>
       <div class="edge-ticks right"></div>
+      <div class="corner-lamp bl"></div>
+      <div class="corner-lamp br"></div>
       <div class="bottom-glow-bar"></div>
     </div>
 
@@ -82,8 +84,8 @@
           <div class="seg-bar" id="bar-drive"></div>
 
           <div class="stat-foot">
-            <span id="stat-load">Load 0.00</span>
-            <span id="stat-uptime">Uptime 0m</span>
+            <span id="stat-down">↓ Down 0 KB/s</span>
+            <span id="stat-up">↑ Up 0 KB/s</span>
           </div>
         </section>
 
@@ -312,6 +314,7 @@
       <div class="settings-sheet">
         <aside class="settings-nav">
           <button class="snav active" data-tab="start">Start</button>
+          <button class="snav" data-tab="you">You</button>
           <button class="snav" data-tab="ai">AI</button>
           <button class="snav" data-tab="tasks">Tasks</button>
           <button class="snav" data-tab="memory">Memory</button>
@@ -360,6 +363,24 @@
             </div>
           </div>
 
+          <!-- YOU -->
+          <div class="stab" id="stab-you">
+            <h2>About you</h2>
+            <p class="smuted">Used only to give better answers with your chosen AI.</p>
+            <div class="srow">
+              <div><strong>Call you</strong><p>How I address you.</p></div>
+              <input id="you-honorific" type="text" placeholder="sir" class="sline-input right" />
+            </div>
+            <div class="srow">
+              <div><strong>What you do</strong><p>One sentence, e.g. “a video editor who builds apps”.</p></div>
+              <input id="you-about" type="text" placeholder="Optional context" class="sline-input right" />
+            </div>
+            <div class="srow">
+              <div><strong>Your city</strong><p>Helpful for local time/weather questions.</p></div>
+              <input id="you-city" type="text" placeholder="Optional city" class="sline-input right" />
+            </div>
+          </div>
+
           <!-- AI -->
           <div class="stab" id="stab-ai">
             <h2>AI Provider</h2>
@@ -368,11 +389,15 @@
               <select id="set-provider" class="sselect"></select>
             </div>
             <div class="srow">
-              <div><strong>Model</strong><p>Model name used for reasoning.</p></div>
-              <input id="set-model" type="text" class="sline-input right" />
+              <div><strong>Model</strong><p>Press Show models to list what your key offers.</p></div>
+              <div class="sinput-wrap">
+                <input id="set-model" type="text" class="sline-input right" />
+                <button id="btn-show-models" class="slink">Show models</button>
+              </div>
             </div>
+            <div id="models-picker" class="models-picker" hidden></div>
             <div class="srow" id="custom-url-row" hidden>
-              <div><strong>Base URL</strong><p>OpenAI-compatible endpoint.</p></div>
+              <div><strong>Base URL</strong><p>Ollama: http://localhost:11434/v1 · LM Studio: http://localhost:1234/v1</p></div>
               <input id="set-custom-url" type="text" class="sline-input right" />
             </div>
             <div class="srow">
@@ -380,6 +405,7 @@
               <div class="sinput-wrap">
                 <input id="set-apikey" type="password" placeholder="Paste key" class="sline-input" />
                 <button id="btn-save-key" class="slink">Save</button>
+                <button id="btn-remove-key" class="slink" style="color:#7d8790">Remove</button>
               </div>
             </div>
             <div class="srow">
@@ -450,6 +476,7 @@
           <div class="stab" id="stab-shortcuts">
             <h2>ITACHI for macOS</h2>
             <p class="smuted" id="about-meta"></p>
+            <div class="srow"><div><strong>Your data</strong><p>SQLite memory, tasks, logs, and encrypted Keychain entries.</p></div><button id="btn-open-data" class="slink">Open folder</button></div>
             <div class="srow"><div><strong>Show cockpit</strong></div><span class="kbd" id="sc-cockpit">⌘⌥H</span></div>
             <div class="srow"><div><strong>Type command</strong></div><span class="kbd" id="sc-type">⌘⌥Space</span></div>
             <div class="srow"><div><strong>Talk</strong></div><span class="kbd" id="sc-talk">⌘⌥V</span></div>

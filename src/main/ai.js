@@ -47,7 +47,7 @@ const PROVIDER_META = {
   },
 };
 
-function buildSystemPrompt({ tasks = [], facts = [], honorific = '', platform = 'darwin' }) {
+function buildSystemPrompt({ tasks = [], facts = [], honorific = '', about = '', city = '', platform = 'darwin' }) {
   const honor = honorific ? ` Address the owner as "${honorific}" at most once per response.` : '';
   const osLabel = platform === 'darwin' ? 'macOS' : platform === 'win32' ? 'Windows (preview mode)' : platform;
   const parts = [
@@ -56,6 +56,8 @@ function buildSystemPrompt({ tasks = [], facts = [], honorific = '', platform = 
     'If the user writes in Hindi or Hinglish, reply naturally in the same style.',
     `Never claim you performed an OS action unless the tool confirmation is explicitly provided.${honor}`,
   ];
+  if (about) parts.push(`Owner context: ${about}`);
+  if (city) parts.push(`Owner city: ${city}`);
   if (tasks.length) {
     parts.push(
       '\nCurrent open tasks:\n' +
@@ -268,10 +270,37 @@ async function researchTopic(query) {
   };
 }
 
+async function listModels({ provider, apiKey, customBaseUrl }) {
+  const p = String(provider || 'gemini').toLowerCase();
+  if (p === 'gemini') {
+    if (!apiKey) throw new Error('Save a Gemini API key first.');
+    const data = await fetchJson(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, {}, 15000);
+    const models = (data.models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter(Boolean)
+      .slice(0, 40);
+    return { models, suggested: models.find((m) => m.includes('2.5-flash')) || models.find((m) => m.includes('flash')) || models[0] || '' };
+  }
+  if (p === 'anthropic') {
+    return { models: PROVIDER_META.anthropic.models, suggested: PROVIDER_META.anthropic.defaultModel };
+  }
+  const baseUrl = p === 'custom'
+    ? String(customBaseUrl || PROVIDER_META.custom.baseUrl).replace(/\/+$/, '')
+    : PROVIDER_META[p]?.baseUrl;
+  if (!baseUrl) return { models: [], suggested: '' };
+  const headers = {};
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+  const data = await fetchJson(`${baseUrl}/models`, { headers }, 15000);
+  const models = (data.data || []).map((m) => m.id).filter(Boolean).slice(0, 60);
+  return { models, suggested: models[0] || PROVIDER_META[p]?.defaultModel || '' };
+}
+
 module.exports = {
   PROVIDER_META,
   buildSystemPrompt,
   askAI,
+  listModels,
   testConnection,
   researchTopic,
 };

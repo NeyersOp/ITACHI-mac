@@ -105,10 +105,18 @@
       setSegBar('bar-drive', t.primaryDrive.usedPct, t.primaryDrive.low || state.deepFocus);
     }
 
-    $('stat-load').textContent = `Load ${t.loadAvg}`;
-    $('stat-uptime').textContent = t.uptimeMin >= 60
-      ? `Up ${Math.floor(t.uptimeMin / 60)}h ${t.uptimeMin % 60}m`
-      : `Up ${t.uptimeMin}m`;
+    if (t.net) {
+      $('stat-down').textContent = `↓ Down ${t.net.downText}`;
+      $('stat-up').textContent = `↑ Up ${t.net.upText}`;
+    } else {
+      $('stat-down').textContent = `Load ${t.loadAvg}`;
+      $('stat-up').textContent = `Up ${t.uptimeMin}m`;
+    }
+
+    if (t.battery && t.battery.percent >= 0 && !state.halted) {
+      const icon = t.battery.charging ? '⚡ ' : '';
+      $('core-pill-text').textContent = `${icon}Battery ${t.battery.percent}%`;
+    }
 
     $('cores-meta').textContent = `${t.threads} threads`;
     cpuMatrix.push(t.cores || []);
@@ -326,6 +334,7 @@
       $('mic-pill-text').textContent = 'Listening…';
       setPhase('listen', 'Listening…');
       sounds.play('listen', 0.25);
+      startMicMeter();
     };
     recognition.onresult = (e) => {
       const txt = Array.from(e.results).map((r) => r[0].transcript).join('');
@@ -336,12 +345,14 @@
     };
     recognition.onerror = () => {
       listening = false;
+      stopMicMeter();
       $('voice-ring').classList.remove('listening');
       $('mic-pill-text').textContent = 'Microphone closed';
       setPhase('idle');
     };
     recognition.onend = () => {
       listening = false;
+      stopMicMeter();
       $('voice-ring').classList.remove('listening');
       $('mic-pill-text').textContent = 'Microphone closed';
       if (!state.halted) setPhase('idle');
@@ -380,13 +391,16 @@
     $('set-custom-url').value = state.settings.customBaseUrl || 'http://localhost:11434/v1';
     $('custom-url-row').hidden = p !== 'custom';
     $('set-honorific').value = state.settings.honorific || '';
+    $('you-honorific').value = state.settings.honorific || '';
+    $('you-about').value = state.settings.about || '';
+    $('you-city').value = state.settings.city || '';
     $('set-autonomy').value = state.settings.autonomy || 'balanced';
     $('set-sounds').checked = state.settings.soundsEnabled !== 'false';
     $('set-tts').checked = state.settings.ttsEnabled === 'true';
     $('set-motion').checked = state.settings.reducedMotion === 'true';
     const ps = state.secrets?.providers?.[p];
     $('ai-key-status').textContent = ps?.configured ? `Saved (${ps.preview})` : 'Not set';
-    $('about-meta').textContent = `v0.9.1 · ${state.system.platform} (${state.system.arch}) · ${state.system.totalMemGb} GB RAM`;
+    $('about-meta').textContent = `v0.9.2 · ${state.system.platform} (${state.system.arch}) · ${state.system.totalMemGb} GB RAM`;
     $('sc-cockpit').textContent = state.shortcuts.cockpit || '⌘⌥H';
     $('sc-type').textContent = state.shortcuts.type || '⌘⌥Space';
     $('sc-talk').textContent = state.shortcuts.talk || '⌘⌥V';
@@ -565,6 +579,48 @@
   $('set-model').onchange = async (e) => { state.settings = await api.setSetting('model', e.target.value.trim()); };
   $('set-custom-url').onchange = async (e) => { state.settings = await api.setSetting('customBaseUrl', e.target.value.trim()); };
   $('set-honorific').onchange = async (e) => { state.settings = await api.setSetting('honorific', e.target.value.trim()); };
+  $('you-honorific').onchange = async (e) => { state.settings = await api.setSetting('honorific', e.target.value.trim()); };
+  $('you-about').onchange = async (e) => { state.settings = await api.setSetting('about', e.target.value.trim()); };
+  $('you-city').onchange = async (e) => { state.settings = await api.setSetting('city', e.target.value.trim()); };
+  $('btn-open-data').onclick = () => api.openDataDir();
+  $('btn-remove-key').onclick = async () => {
+    const p = $('set-provider').value;
+    const res = await api.setApiKey(p, '');
+    state.secrets = res.status;
+    $('ai-test-result').textContent = 'Key removed.';
+    renderSettings();
+    renderAccounts();
+  };
+  $('btn-show-models').onclick = async () => {
+    const box = $('models-picker');
+    box.hidden = false;
+    box.textContent = 'Loading models…';
+    try {
+      const p = $('set-provider').value;
+      const res = await api.listModels({ provider: p, customBaseUrl: $('set-custom-url').value.trim() });
+      box.innerHTML = '';
+      if (!res.models || !res.models.length) {
+        box.textContent = 'No models returned.';
+        return;
+      }
+      for (const m of res.models) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `model-chip ${$('set-model').value === m ? 'active' : ''}`;
+        chip.textContent = m;
+        chip.onclick = async () => {
+          $('set-model').value = m;
+          state.settings = await api.setSetting('model', m);
+          box.hidden = true;
+          sounds.play('tick', 0.2);
+          renderSettings();
+        };
+        box.appendChild(chip);
+      }
+    } catch (err) {
+      box.textContent = `Could not list models: ${err.message}`;
+    }
+  };
   $('set-autonomy').onchange = async (e) => { state.settings = await api.setSetting('autonomy', e.target.value); renderAccounts(); };
   $('set-sounds').onchange = async (e) => {
     state.settings = await api.setSetting('soundsEnabled', e.target.checked ? 'true' : 'false');
@@ -661,8 +717,58 @@
   const initialTel = await api.getTelemetry();
   renderTelemetry(initialTel);
 
+  // Subtle mouse parallax lean (matching Hud.cs!) & click-to-skip boot assembly
+  window.addEventListener('mousemove', (e) => {
+    const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+    oculus.setLean(nx, ny);
+  });
+  window.addEventListener('mousedown', () => oculus.skipBoot(), { once: true });
+
+  // Live microphone audio level meter (Web Audio AnalyserNode) driving Oculus & wave
+  let audioCtx = null;
+  let micRaf = null;
+  let micStream = null;
+  async function startMicMeter() {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) return;
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = audioCtx.createMediaStreamSource(micStream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const tick = () => {
+        if (!listening) return;
+        analyser.getByteFrequencyData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) sum += data[i];
+        const avg = Math.min(1, (sum / data.length) / 110);
+        oculus.setMicLevel(avg);
+        const bars = $('voice-wave').children;
+        for (let i = 0; i < bars.length; i++) {
+          const v = (data[i % data.length] || 0) / 255;
+          bars[i].style.height = `${2 + Math.round(v * 20)}px`;
+          bars[i].style.opacity = `${0.4 + v * 0.6}`;
+        }
+        micRaf = requestAnimationFrame(tick);
+      };
+      micRaf = requestAnimationFrame(tick);
+    } catch {
+      // ignore mic permission errors in meter
+    }
+  }
+  function stopMicMeter() {
+    if (micRaf) cancelAnimationFrame(micRaf);
+    micRaf = null;
+    if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
+    if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+  }
+
   // Keyboard shortcut inside cockpit for Cmd/Ctrl+K type bar
   window.addEventListener('keydown', (e) => {
+    oculus.skipBoot();
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       $('cmd-overlay').hidden = false;

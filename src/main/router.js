@@ -104,6 +104,27 @@ class Router {
   async handle(rawInput, { origin = 'owner', onPhase = () => {} } = {}) {
     const text = String(rawInput || '').trim();
     if (!text) return null;
+
+    // Multi-step splitting (e.g. "open Safari; volume 40" or "add a task: milk and remind me in 10 minutes")
+    if (text.includes(';')) {
+      const parts = text.split(';').map((s) => s.trim()).filter(Boolean);
+      if (parts.length > 1) {
+        let last = null;
+        const notes = [];
+        for (const p of parts.slice(0, 5)) {
+          last = await this.handleSingle(p, { origin, onPhase });
+          if (last?.scene === 'approval') return last;
+          if (last?.title) notes.push(last.title);
+        }
+        return { ...(last || {}), title: `${parts.length} steps done`, body: notes.join(' · ') };
+      }
+    }
+    return this.handleSingle(text, { origin, onPhase });
+  }
+
+  async handleSingle(rawInput, { origin = 'owner', onPhase = () => {} } = {}) {
+    const text = String(rawInput || '').trim();
+    if (!text) return null;
     const lower = text.toLowerCase();
 
     // Emergency stop & resume
@@ -414,10 +435,12 @@ class Router {
     const shareTasks = this.db.getSetting('shareTasksWithAI', 'true') === 'true';
     const shareMemory = this.db.getSetting('shareMemoryWithAI', 'true') === 'true';
     const honorific = this.db.getSetting('honorific', '');
+    const about = this.db.getSetting('about', '');
+    const city = this.db.getSetting('city', '');
 
     const tasks = shareTasks ? this.db.listTasks({ includeDone: false }) : [];
     const facts = shareMemory ? this.db.listFacts('') : [];
-    let systemPrompt = ai.buildSystemPrompt({ tasks, facts, honorific, platform: process.platform });
+    let systemPrompt = ai.buildSystemPrompt({ tasks, facts, honorific, about, city, platform: process.platform });
     if (extraContext) {
       systemPrompt += `\n\n${extraContext}`;
     }

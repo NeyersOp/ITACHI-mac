@@ -2,8 +2,11 @@ const os = require('os');
 const { execFile } = require('child_process');
 
 let prevCpuSnapshot = null;
+let prevNetSnapshot = null;
 let lastDiskCheck = 0;
+let lastBattCheck = 0;
 let cachedDrives = [];
+let cachedBattery = { percent: -1, charging: false };
 
 function snapshotCpus() {
   return os.cpus().map((c) => {
@@ -34,7 +37,7 @@ function computeCpuLoads() {
   return { overall, cores, threads: cur.length };
 }
 
-function runCmd(bin, args, timeout = 3500) {
+function runCmd(bin, args, timeout = 3000) {
   return new Promise((resolve) => {
     execFile(bin, args, { timeout, maxBuffer: 512 * 1024 }, (err, stdout) => {
       if (err) return resolve('');
@@ -43,11 +46,78 @@ function runCmd(bin, args, timeout = 3500) {
   });
 }
 
+function formatRate(bps) {
+  if (bps >= 1e6) return `${(bps / 1e6).toFixed(1)} MB/s`;
+  if (bps >= 1e3) return `${Math.round(bps / 1e3)} KB/s`;
+  return '0 KB/s';
+}
+
+async function fetchNetworkRate() {
+  if (process.platform !== 'darwin') {
+    return { downBps: 0, upBps: 0, downText: '0 KB/s', upText: '0 KB/s' };
+  }
+  const out = await runCmd('netstat', ['-ibn']);
+  let rx = 0;
+  let tx = 0;
+  for (const line of out.split('\n').slice(1)) {
+    const parts = line.trim().split(/\s+/);
+    if (parts.length < 10) continue;
+    const name = parts[0];
+    if (!name.startsWith('en')) continue;
+    // Link row has <Link#N> in column 2
+    if (!parts[2].startsWith('<Link#')) continue;
+    const ibytes = Number(parts[6]);
+    const obytes = Number(parts[9]);
+    if (Number.isFinite(ibytes)) rx += ibytes;
+    if (Number.isFinite(obytes)) tx += obytes;
+  }
+  const now = Date.now();
+  if (!prevNetSnapshot) {
+    prevNetSnapshot = { rx, tx, at: now };
+    return { downBps: 0, upBps: 0, downText: '0 KB/s', upText: '0 KB/s' };
+  }
+  const dt = Math.max(0.2, (now - prevNetSnapshot.at) / 1000);
+  const downBps = Math.max(0, (rx - prevNetSnapshot.rx) / dt);
+  const upBps = Math.max(0, (tx - prevNetSnapshot.tx) / dt);
+  prevNetSnapshot = { rx, tx, at: now };
+  return { downBps, upBps, downText: formatRate(downBps), upText: formatRate(upBps) };
+}
+
+async function fetchBattery() {
+  const now = Date.now();
+  if (lastBattCheck && now - lastBattCheck < 15000) return cachedBattery;
+  lastBattCheck = now;
+
+  if (process.platform === 'darwin') {
+    const out = await runCmd('pmset', ['-g', 'batt']);
+    const m = out.match(/(\d{1,3})%/);
+    if (m) {
+      cachedBattery = {
+        percent: Number(m[1]),
+        charging: /\bcharging\b|\bAC Power\b/i.test(out) && !/discharging/i.test(out),
+      };
+      return cachedBattery;
+    }
+  } else if (process.platform === 'win32') {
+    const out = await runCmd('powershell', [
+      '-NoProfile',
+      '-Command',
+      '$b = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1; if ($b) { "$($b.EstimatedChargeRemaining)|$($b.BatteryStatus)" }',
+    ]);
+    const [pctStr, statusStr] = out.trim().split('|');
+    const pct = pctStr ? Number(pctStr) : NaN;
+    if (Number.isFinite(pct) && pct >= 0 && pct <= 100) {
+      cachedBattery = { percent: pct, charging: statusStr === '2' || statusStr === '6' || statusStr === '7' };
+      return cachedBattery;
+    }
+  }
+  cachedBattery = { percent: -1, charging: false };
+  return cachedBattery;
+}
+
 async function fetchDrives() {
   const now = Date.now();
-  if (cachedDrives.length && now - lastDiskCheck < 25000) {
-    return cachedDrives;
-  }
+  if (cachedDrives.length && now - lastDiskCheck < 25000) return cachedDrives;
   lastDiskCheck = now;
 
   if (process.platform === 'darwin' || process.platform === 'linux') {
@@ -113,7 +183,6 @@ async function fetchDrives() {
       return cachedDrives;
     }
   }
-
   return cachedDrives;
 }
 
@@ -122,7 +191,7 @@ async function getTelemetry() {
   const totalMem = os.totalmem();
   const freeMem = os.freemem();
   const memPct = Math.round(Math.max(0, Math.min(100, ((totalMem - freeMem) / totalMem) * 100)));
-  const drives = await fetchDrives();
+  const [drives, net, battery] = await Promise.all([fetchDrives(), fetchNetworkRate(), fetchBattery()]);
   const totalFreeGb = Math.round(drives.reduce((acc, d) => acc + (d.freeGb || 0), 0));
 
   return {
@@ -136,6 +205,8 @@ async function getTelemetry() {
     drives,
     primaryDrive: drives[0] || null,
     totalFreeGb,
+    net,
+    battery,
     uptimeMin: Math.round(os.uptime() / 60),
     loadAvg: Math.round((os.loadavg()[0] || 0) * 100) / 100,
     platform: process.platform,
@@ -144,4 +215,4 @@ async function getTelemetry() {
   };
 }
 
-module.exports = { getTelemetry, computeCpuLoads };
+module.exports = { getTelemetry, computeCpuLoads, formatRate };
