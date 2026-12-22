@@ -1,0 +1,88 @@
+{
+  "name": "itachi-mac",
+  "productName": "ITACHI",
+  "version": "0.9.0",
+  "description": "ITACHI for macOS — personal AI assistant with the original Aperture cockpit, bring-your-own AI, local SQLite memory, Guardian permissions, and native macOS controls.",
+  "main": "src/main/main.js",
+  "author": "PROJECT ITACHI (macOS port)",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/core.test.js",
+    "dist:mac": "electron-builder --mac --arm64 --x64",
+    "dist:mac:arm64": "electron-builder --mac --arm64",
+    "dist:mac:x64": "electron-builder --mac --x64",
+    "dist:dir": "electron-builder --dir"
+  },
+  "dependencies": {
+    "sql.js": "^1.13.0"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "org.projectitachi.mac",
+    "productName": "ITACHI",
+    "copyright": "MIT License — see LICENSE and NOTICE.md",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json",
+      "LICENSE",
+      "NOTICE.md"
+    ],
+    "asarUnpack": [
+      "node_modules/sql.js/dist/sql-wasm.wasm"
+    ],
+    "mac": {
+      "icon": "assets/icon.png",
+      "category": "public.app-category.productivity",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": "-",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "ITACHI listens for your voice commands when you press the talk shortcut.",
+        "NSAppleEventsUsageDescription": "ITACHI uses AppleScript to control apps, media playback, and system settings when you ask."
+      }
+    },
+    "dmg": {
+      "title": "ITACHI ${version}",
+      "icon": "assets/icon.png",
+      "artifactName": "ITACHI-${version}-mac-${arch}.dmg",
+      "window": {
+        "width": 560,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 150,
+          "y": 195
+        },
+        {
+          "x": 410,
+          "y": 195,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "icon": "assets/icon.png",
+      "target": "dir"
+    }
+  }
+}

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self' data: blob:; script-src 'self';" />
+  <title>ITACHI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="shell">
+    <!-- Thin top hairline (ITACHI's signature line) -->
+    <div id="top-line" aria-hidden="true"></div>
+
+    <!-- Titlebar / Drag region -->
+    <header id="titlebar">
+      <div class="tb-left">
+        <span class="brand-dot" id="status-dot"></span>
+        <span class="brand-name">ITACHI</span>
+        <span id="status-label" class="status-label">Quiet</span>
+      </div>
+      <nav class="tb-nav" aria-label="Views">
+        <button class="nav-btn active" data-view="cockpit">Cockpit</button>
+        <button class="nav-btn" data-view="tasks">Tasks <span class="badge" id="badge-tasks" hidden>0</span></button>
+        <button class="nav-btn" data-view="memory">Memory</button>
+        <button class="nav-btn" data-view="guardian">Guardian <span class="badge warn" id="badge-approvals" hidden>0</span></button>
+        <button class="nav-btn" data-view="settings">Settings</button>
+      </nav>
+      <div class="tb-right">
+        <button id="btn-stop" class="icon-btn danger" title="Emergency stop">Stop</button>
+        <button id="btn-min" class="icon-btn win-ctrl" title="Minimize">−</button>
+        <button id="btn-hide" class="icon-btn win-ctrl" title="Hide to menu bar">×</button>
+      </div>
+    </header>
+
+    <!-- Halted banner -->
+    <div id="halt-banner" hidden>
+      <span>Emergency stop is active — actions are blocked.</span>
+      <button id="btn-resume" class="link-btn">Resume</button>
+    </div>
+
+    <!-- Main views -->
+    <main id="main">
+      <!-- COCKPIT -->
+      <section id="view-cockpit" class="view active">
+        <div class="hero">
+          <canvas id="aperture-canvas" width="240" height="240" aria-label="ITACHI Aperture"></canvas>
+          <div class="hero-copy">
+            <h1 id="headline">Quiet and ready.</h1>
+            <p id="subline" class="mist">Ask a question, manage tasks, or tell me what to open.</p>
+            <div class="quick-chips">
+              <button class="chip" data-cmd="what's my plan today">Plan today</button>
+              <button class="chip" data-cmd="add a task: review notes tomorrow">Add task</button>
+              <button class="chip" data-cmd="explain black holes visually">Explain topic</button>
+              <button class="chip" data-cmd="memory">Recall memory</button>
+              <button class="chip" data-cmd="settings">AI key</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pending approval notice inline -->
+        <div id="approval-box" class="notice-strip amber" hidden>
+          <div>
+            <strong id="approval-title">Permission needed</strong>
+            <p id="approval-body"></p>
+          </div>
+          <div class="approval-actions">
+            <button id="approval-deny" class="btn-ghost">Deny</button>
+            <button id="approval-allow" class="btn-signal">Approve once</button>
+          </div>
+        </div>
+
+        <!-- Active scene readout (Reading / Research / Notice) -->
+        <article id="scene-card" class="scene-card" hidden>
+          <div class="scene-head">
+            <span id="scene-tag" class="scene-tag">RESULT</span>
+            <button id="scene-dismiss" class="link-btn dim">Dismiss</button>
+          </div>
+          <div class="scene-body-wrap">
+            <img id="scene-image" class="scene-img" alt="" hidden />
+            <div>
+              <h2 id="scene-title"></h2>
+              <div id="scene-body" class="scene-body"></div>
+              <div id="scene-files" class="file-list" hidden></div>
+              <div id="scene-sources" class="sources-list" hidden></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Conversation timeline -->
+        <div class="feed-head">
+          <span class="section-label">RECENT</span>
+          <button id="btn-clear-chat" class="link-btn dim">Clear</button>
+        </div>
+        <div id="chat-feed" class="chat-feed"></div>
+      </section>
+
+      <!-- TASKS -->
+      <section id="view-tasks" class="view">
+        <div class="view-head">
+          <h1>Tasks</h1>
+          <span class="mist" id="tasks-summary"></span>
+        </div>
+        <form id="task-form" class="inline-form">
+          <input id="task-input" type="text" placeholder="Add a task…" autocomplete="off" required />
+          <input id="task-due" type="datetime-local" title="Optional due date" />
+          <button type="submit" class="btn-signal">Add</button>
+        </form>
+        <ul id="task-list" class="clean-list"></ul>
+        <div class="view-subhead">
+          <span class="section-label">UPCOMING REMINDERS</span>
+        </div>
+        <ul id="reminder-list" class="clean-list"></ul>
+      </section>
+
+      <!-- MEMORY -->
+      <section id="view-memory" class="view">
+        <div class="view-head">
+          <h1>Memory</h1>
+          <span class="mist">Stored locally on your Mac in SQLite.</span>
+        </div>
+        <form id="fact-form" class="inline-form">
+          <input id="fact-subject" type="text" placeholder="Subject (e.g. owner)" value="owner" />
+          <input id="fact-key" type="text" placeholder="Key (e.g. note)" value="note" />
+          <input id="fact-value" type="text" placeholder="Something to remember…" autocomplete="off" required />
+          <button type="submit" class="btn-signal">Remember</button>
+        </form>
+        <ul id="fact-list" class="clean-list"></ul>
+      </section>
+
+      <!-- GUARDIAN -->
+      <section id="view-guardian" class="view">
+        <div class="view-head">
+          <h1>Guardian</h1>
+          <span id="chain-status" class="mist">Checking audit chain…</span>
+        </div>
+        <p class="mist intro-copy">
+          Every action passes through Guardian. Irreversible actions always ask for a one-time approval, and the action ledger is SHA-256 hash-chained so tampering is detected.
+        </p>
+        <div id="guardian-approvals" class="section-block" hidden>
+          <span class="section-label amber-text">PENDING APPROVALS</span>
+          <ul id="guardian-approval-list" class="clean-list"></ul>
+        </div>
+        <div class="view-subhead">
+          <span class="section-label">ACTION HISTORY</span>
+        </div>
+        <ul id="audit-list" class="clean-list compact"></ul>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="view">
+        <div class="view-head">
+          <h1>Settings</h1>
+          <span id="keystore-status" class="mist"></span>
+        </div>
+
+        <div class="settings-grid">
+          <div class="setting-group">
+            <h2>AI Provider</h2>
+            <label class="field">
+              <span>Service</span>
+              <select id="set-provider"></select>
+            </label>
+            <label class="field">
+              <span>Model</span>
+              <input id="set-model" type="text" placeholder="Model name" />
+            </label>
+            <label class="field" id="custom-url-wrap" hidden>
+              <span>Base URL (OpenAI-compatible)</span>
+              <input id="set-custom-url" type="text" placeholder="http://localhost:11434/v1" />
+            </label>
+            <label class="field">
+              <span>API Key <small id="key-state" class="mist"></small></span>
+              <div class="key-row">
+                <input id="set-apikey" type="password" placeholder="Paste key (stored in macOS Keychain)" autocomplete="off" />
+                <button id="btn-save-key" type="button" class="btn-signal">Save</button>
+              </div>
+            </label>
+            <div class="row-actions">
+              <button id="btn-test-ai" type="button" class="btn-ghost">Test connection</button>
+              <a id="provider-key-link" href="#" class="link-btn">Get API key ↗</a>
+              <span id="ai-test-result" class="mist"></span>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <h2>Behaviour &amp; Privacy</h2>
+            <label class="field">
+              <span>Autonomy mode</span>
+              <select id="set-autonomy">
+                <option value="observer">Observer (ask before acting)</option>
+                <option value="balanced">Balanced (recommended)</option>
+                <option value="autonomous">Autonomous</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Deep thinking visual</span>
+              <select id="set-eye">
+                <option value="original">Original Aperture + gold deep focus (MIT)</option>
+                <option value="quiet">Minimal line only</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>How to address you (optional)</span>
+              <input id="set-honorific" type="text" placeholder="Leave blank, or e.g. Sir" />
+            </label>
+            <label class="toggle">
+              <input id="set-sounds" type="checkbox" />
+              <span>Play original sound cues</span>
+            </label>
+            <label class="toggle">
+              <input id="set-tts" type="checkbox" />
+              <span>Speak answers aloud</span>
+            </label>
+            <label class="toggle">
+              <input id="set-motion" type="checkbox" />
+              <span>Reduce motion</span>
+            </label>
+            <label class="toggle">
+              <input id="set-share-tasks" type="checkbox" />
+              <span>Include open tasks when asking online AI</span>
+            </label>
+            <label class="toggle">
+              <input id="set-share-mem" type="checkbox" />
+              <span>Include memory facts when asking online AI</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-group shortcuts-box">
+          <h2>Shortcuts &amp; System</h2>
+          <div id="shortcuts-list" class="shortcuts-row"></div>
+          <p id="system-meta" class="mist small"></p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Command Bar -->
+    <footer id="command-bar">
+      <button id="btn-mic" class="mic-btn" title="Voice input" aria-label="Voice input">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" />
+        </svg>
+      </button>
+      <input id="cmd-input" type="text" placeholder="Ask ITACHI anything, or type a command…" autocomplete="off" />
+      <button id="btn-send" class="btn-signal">Send</button>
+    </footer>
+  </div>
+
+  <script src="sounds.js"></script>
+  <script src="aperture.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
