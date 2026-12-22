@@ -8,244 +8,456 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="shell">
-    <!-- Thin top hairline (ITACHI's signature line) -->
-    <div id="top-line" aria-hidden="true"></div>
+  <div id="hud">
+    <!-- Ambient outer sci-fi bezel frame -->
+    <div class="hud-frame" aria-hidden="true">
+      <div class="edge-ticks left"></div>
+      <div class="edge-ticks right"></div>
+      <div class="bottom-glow-bar"></div>
+    </div>
 
-    <!-- Titlebar / Drag region -->
-    <header id="titlebar">
-      <div class="tb-left">
-        <span class="brand-dot" id="status-dot"></span>
-        <span class="brand-name">ITACHI</span>
-        <span id="status-label" class="status-label">Quiet</span>
+    <!-- Top drag region / Header modules -->
+    <header id="topbar">
+      <div class="top-left">
+        <button id="pill-mic" class="hud-pill" title="Click to talk (⌘⌥V)">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+          <span id="mic-pill-text">Microphone closed</span>
+        </button>
       </div>
-      <nav class="tb-nav" aria-label="Views">
-        <button class="nav-btn active" data-view="cockpit">Cockpit</button>
-        <button class="nav-btn" data-view="tasks">Tasks <span class="badge" id="badge-tasks" hidden>0</span></button>
-        <button class="nav-btn" data-view="memory">Memory</button>
-        <button class="nav-btn" data-view="guardian">Guardian <span class="badge warn" id="badge-approvals" hidden>0</span></button>
-        <button class="nav-btn" data-view="settings">Settings</button>
-      </nav>
-      <div class="tb-right">
-        <button id="btn-stop" class="icon-btn danger" title="Emergency stop">Stop</button>
-        <button id="btn-min" class="icon-btn win-ctrl" title="Minimize">−</button>
-        <button id="btn-hide" class="icon-btn win-ctrl" title="Hide to menu bar">×</button>
+
+      <div class="top-center">
+        <div class="brand-strip">
+          <span class="strip-bar"></span>
+          <span class="brand-title">ITACHI</span>
+          <span class="strip-bar"></span>
+        </div>
+        <div class="clock-module">
+          <div id="clock-time">12:00 PM</div>
+          <div id="clock-date">Monday, 21 December</div>
+        </div>
+      </div>
+
+      <div class="top-right">
+        <button id="pill-core" class="hud-pill" title="Open Settings">
+          <span class="core-dot" id="core-dot"></span>
+          <span id="core-pill-text">Ready</span>
+        </button>
+        <div class="win-btns">
+          <button id="btn-fs" class="tiny-btn" title="Fullscreen">⤢</button>
+          <button id="btn-min" class="tiny-btn" title="Minimize">−</button>
+          <button id="btn-hide" class="tiny-btn" title="Hide to menu bar">×</button>
+        </div>
       </div>
     </header>
 
-    <!-- Halted banner -->
-    <div id="halt-banner" hidden>
-      <span>Emergency stop is active — actions are blocked.</span>
-      <button id="btn-resume" class="link-btn">Resume</button>
-    </div>
+    <!-- Main 3-column spatial cockpit -->
+    <main id="stage">
+      <!-- LEFT RAIL -->
+      <aside id="rail-left" class="rail">
+        <!-- SYSTEM STATUS -->
+        <section class="panel" id="panel-system">
+          <div class="panel-head">
+            <span class="panel-title">SYSTEM STATUS</span>
+            <button class="panel-x" data-close="panel-system" title="Hide panel">×</button>
+          </div>
+          <div class="stat-row">
+            <div class="stat-label"><span class="stat-ico">⊞</span>Processor</div>
+            <div class="stat-val" id="stat-cpu">0%</div>
+          </div>
+          <div class="seg-bar" id="bar-cpu"></div>
 
-    <!-- Main views -->
-    <main id="main">
-      <!-- COCKPIT -->
-      <section id="view-cockpit" class="view active">
-        <div class="hero">
-          <canvas id="aperture-canvas" width="240" height="240" aria-label="ITACHI Aperture"></canvas>
-          <div class="hero-copy">
-            <h1 id="headline">Quiet and ready.</h1>
-            <p id="subline" class="mist">Ask a question, manage tasks, or tell me what to open.</p>
-            <div class="quick-chips">
-              <button class="chip" data-cmd="what's my plan today">Plan today</button>
-              <button class="chip" data-cmd="add a task: review notes tomorrow">Add task</button>
-              <button class="chip" data-cmd="explain black holes visually">Explain topic</button>
-              <button class="chip" data-cmd="memory">Recall memory</button>
-              <button class="chip" data-cmd="settings">AI key</button>
+          <div class="stat-row">
+            <div class="stat-label"><span class="stat-ico">▤</span>Memory</div>
+            <div class="stat-val" id="stat-mem">0%</div>
+          </div>
+          <div class="seg-bar" id="bar-mem"></div>
+
+          <div class="stat-row">
+            <div class="stat-label"><span class="stat-ico">⬭</span><span id="stat-drive-label">Drive HD</span></div>
+            <div class="stat-val" id="stat-drive">— free</div>
+          </div>
+          <div class="seg-bar" id="bar-drive"></div>
+
+          <div class="stat-foot">
+            <span id="stat-load">Load 0.00</span>
+            <span id="stat-uptime">Uptime 0m</span>
+          </div>
+        </section>
+
+        <!-- PROCESSOR CORES (3D isometric bars) -->
+        <section class="panel" id="panel-cores">
+          <div class="panel-head">
+            <span class="panel-title">PROCESSOR CORES</span>
+            <span class="panel-meta" id="cores-meta">— threads</span>
+            <button class="panel-x" data-close="panel-cores" title="Hide panel">×</button>
+          </div>
+          <canvas id="cores-canvas" width="290" height="146"></canvas>
+          <div class="panel-caption">Height is load, depth is the last seconds</div>
+        </section>
+
+        <!-- VOICE ASSISTANT -->
+        <section class="panel" id="panel-voice">
+          <div class="panel-head">
+            <span class="panel-title">VOICE ASSISTANT</span>
+            <button class="panel-x" data-close="panel-voice" title="Hide panel">×</button>
+          </div>
+          <div class="voice-body">
+            <button id="voice-ring" class="voice-ring" title="Click to talk">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <rect x="9" y="3" width="6" height="11" rx="3" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+              </svg>
+            </button>
+            <div class="voice-wave" id="voice-wave"></div>
+          </div>
+          <div class="voice-status" id="voice-status">Ready</div>
+          <div class="voice-hint" id="voice-hint">⌘⌥V to talk, ⌘⌥Space to type</div>
+        </section>
+      </aside>
+
+      <!-- CENTER OCULUS + RESEARCH / NOTICE OVERLAY -->
+      <section id="center">
+        <!-- Reticle corner brackets -->
+        <div class="reticle-wrap" id="reticle-wrap">
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+          <span class="crosshair left"></span>
+          <span class="crosshair right"></span>
+          <span class="crosshair top"></span>
+          <span class="crosshair bottom"></span>
+          <canvas id="oculus-canvas" width="460" height="460"></canvas>
+          <div class="focus-badge" id="focus-badge" hidden>Deep focus</div>
+        </div>
+
+        <!-- Research / Answer node diagram (matches research.jpg!) -->
+        <div id="research-stage" hidden>
+          <svg id="research-wires" viewBox="0 0 640 280" preserveAspectRatio="none"></svg>
+          <div class="research-sources" id="research-sources"></div>
+          <div class="panel research-answer" id="research-answer">
+            <div class="panel-head">
+              <span class="panel-title" id="research-q">ANSWER</span>
+              <span class="panel-meta accent-meta" id="research-attr"></span>
+              <button class="panel-x" id="btn-close-research" title="Dismiss">×</button>
             </div>
+            <div class="research-body" id="research-body"></div>
+            <div class="research-foot" id="research-foot"></div>
           </div>
         </div>
 
-        <!-- Pending approval notice inline -->
-        <div id="approval-box" class="notice-strip amber" hidden>
-          <div>
-            <strong id="approval-title">Permission needed</strong>
-            <p id="approval-body"></p>
+        <!-- Inline Guardian approval banner -->
+        <div id="approval-banner" class="panel approval-panel" hidden>
+          <div class="panel-head">
+            <span class="panel-title amber-text">PERMISSION NEEDED</span>
+            <button class="panel-x" id="approval-deny">×</button>
           </div>
-          <div class="approval-actions">
-            <button id="approval-deny" class="btn-ghost">Deny</button>
-            <button id="approval-allow" class="btn-signal">Approve once</button>
+          <p id="approval-text"></p>
+          <div class="approval-btns">
+            <button id="approval-deny-btn" class="hud-btn">Deny</button>
+            <button id="approval-allow-btn" class="hud-btn primary">Approve once</button>
           </div>
         </div>
 
-        <!-- Active scene readout (Reading / Research / Notice) -->
-        <article id="scene-card" class="scene-card" hidden>
-          <div class="scene-head">
-            <span id="scene-tag" class="scene-tag">RESULT</span>
-            <button id="scene-dismiss" class="link-btn dim">Dismiss</button>
+        <!-- Halted banner -->
+        <div id="halt-strip" class="panel halt-panel" hidden>
+          <span>Emergency stop active — actions halted.</span>
+          <button id="btn-resume" class="hud-btn primary">Resume</button>
+        </div>
+
+        <!-- Floating response notice toast above dock -->
+        <div id="notice-line" hidden>
+          <span id="notice-title"></span>
+          <span id="notice-body"></span>
+          <button id="notice-x" title="Dismiss">×</button>
+        </div>
+      </section>
+
+      <!-- RIGHT RAIL -->
+      <aside id="rail-right" class="rail">
+        <!-- TODAY TIMELINE -->
+        <section class="panel" id="panel-today">
+          <div class="panel-head">
+            <span class="panel-title">TODAY</span>
+            <span class="panel-meta accent-meta" id="today-count">0 tasks</span>
+            <button class="panel-x" data-close="panel-today" title="Hide panel">×</button>
           </div>
-          <div class="scene-body-wrap">
-            <img id="scene-image" class="scene-img" alt="" hidden />
-            <div>
-              <h2 id="scene-title"></h2>
-              <div id="scene-body" class="scene-body"></div>
-              <div id="scene-files" class="file-list" hidden></div>
-              <div id="scene-sources" class="sources-list" hidden></div>
+          <div class="today-wrap">
+            <div class="timeline-axis" id="timeline-axis">
+              <div class="timeline-now-bar" id="timeline-now-bar"></div>
             </div>
+            <div class="today-items" id="today-items"></div>
           </div>
-        </article>
+        </section>
 
-        <!-- Conversation timeline -->
-        <div class="feed-head">
-          <span class="section-label">RECENT</span>
-          <button id="btn-clear-chat" class="link-btn dim">Clear</button>
-        </div>
-        <div id="chat-feed" class="chat-feed"></div>
-      </section>
-
-      <!-- TASKS -->
-      <section id="view-tasks" class="view">
-        <div class="view-head">
-          <h1>Tasks</h1>
-          <span class="mist" id="tasks-summary"></span>
-        </div>
-        <form id="task-form" class="inline-form">
-          <input id="task-input" type="text" placeholder="Add a task…" autocomplete="off" required />
-          <input id="task-due" type="datetime-local" title="Optional due date" />
-          <button type="submit" class="btn-signal">Add</button>
-        </form>
-        <ul id="task-list" class="clean-list"></ul>
-        <div class="view-subhead">
-          <span class="section-label">UPCOMING REMINDERS</span>
-        </div>
-        <ul id="reminder-list" class="clean-list"></ul>
-      </section>
-
-      <!-- MEMORY -->
-      <section id="view-memory" class="view">
-        <div class="view-head">
-          <h1>Memory</h1>
-          <span class="mist">Stored locally on your Mac in SQLite.</span>
-        </div>
-        <form id="fact-form" class="inline-form">
-          <input id="fact-subject" type="text" placeholder="Subject (e.g. owner)" value="owner" />
-          <input id="fact-key" type="text" placeholder="Key (e.g. note)" value="note" />
-          <input id="fact-value" type="text" placeholder="Something to remember…" autocomplete="off" required />
-          <button type="submit" class="btn-signal">Remember</button>
-        </form>
-        <ul id="fact-list" class="clean-list"></ul>
-      </section>
-
-      <!-- GUARDIAN -->
-      <section id="view-guardian" class="view">
-        <div class="view-head">
-          <h1>Guardian</h1>
-          <span id="chain-status" class="mist">Checking audit chain…</span>
-        </div>
-        <p class="mist intro-copy">
-          Every action passes through Guardian. Irreversible actions always ask for a one-time approval, and the action ledger is SHA-256 hash-chained so tampering is detected.
-        </p>
-        <div id="guardian-approvals" class="section-block" hidden>
-          <span class="section-label amber-text">PENDING APPROVALS</span>
-          <ul id="guardian-approval-list" class="clean-list"></ul>
-        </div>
-        <div class="view-subhead">
-          <span class="section-label">ACTION HISTORY</span>
-        </div>
-        <ul id="audit-list" class="clean-list compact"></ul>
-      </section>
-
-      <!-- SETTINGS -->
-      <section id="view-settings" class="view">
-        <div class="view-head">
-          <h1>Settings</h1>
-          <span id="keystore-status" class="mist"></span>
-        </div>
-
-        <div class="settings-grid">
-          <div class="setting-group">
-            <h2>AI Provider</h2>
-            <label class="field">
-              <span>Service</span>
-              <select id="set-provider"></select>
-            </label>
-            <label class="field">
-              <span>Model</span>
-              <input id="set-model" type="text" placeholder="Model name" />
-            </label>
-            <label class="field" id="custom-url-wrap" hidden>
-              <span>Base URL (OpenAI-compatible)</span>
-              <input id="set-custom-url" type="text" placeholder="http://localhost:11434/v1" />
-            </label>
-            <label class="field">
-              <span>API Key <small id="key-state" class="mist"></small></span>
-              <div class="key-row">
-                <input id="set-apikey" type="password" placeholder="Paste key (stored in macOS Keychain)" autocomplete="off" />
-                <button id="btn-save-key" type="button" class="btn-signal">Save</button>
-              </div>
-            </label>
-            <div class="row-actions">
-              <button id="btn-test-ai" type="button" class="btn-ghost">Test connection</button>
-              <a id="provider-key-link" href="#" class="link-btn">Get API key ↗</a>
-              <span id="ai-test-result" class="mist"></span>
-            </div>
+        <!-- STORAGE 3D PILLARS -->
+        <section class="panel" id="panel-storage">
+          <div class="panel-head">
+            <span class="panel-title">STORAGE</span>
+            <span class="panel-meta" id="storage-total">— free</span>
+            <button class="panel-x" data-close="panel-storage" title="Hide panel">×</button>
           </div>
+          <canvas id="storage-canvas" width="290" height="144"></canvas>
+        </section>
 
-          <div class="setting-group">
-            <h2>Behaviour &amp; Privacy</h2>
-            <label class="field">
-              <span>Autonomy mode</span>
-              <select id="set-autonomy">
-                <option value="observer">Observer (ask before acting)</option>
-                <option value="balanced">Balanced (recommended)</option>
-                <option value="autonomous">Autonomous</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Deep thinking visual</span>
-              <select id="set-eye">
-                <option value="original">Original Aperture + gold deep focus (MIT)</option>
-                <option value="quiet">Minimal line only</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>How to address you (optional)</span>
-              <input id="set-honorific" type="text" placeholder="Leave blank, or e.g. Sir" />
-            </label>
-            <label class="toggle">
-              <input id="set-sounds" type="checkbox" />
-              <span>Play original sound cues</span>
-            </label>
-            <label class="toggle">
-              <input id="set-tts" type="checkbox" />
-              <span>Speak answers aloud</span>
-            </label>
-            <label class="toggle">
-              <input id="set-motion" type="checkbox" />
-              <span>Reduce motion</span>
-            </label>
-            <label class="toggle">
-              <input id="set-share-tasks" type="checkbox" />
-              <span>Include open tasks when asking online AI</span>
-            </label>
-            <label class="toggle">
-              <input id="set-share-mem" type="checkbox" />
-              <span>Include memory facts when asking online AI</span>
-            </label>
+        <!-- ACCOUNTS / AI STATUS -->
+        <section class="panel" id="panel-accounts">
+          <div class="panel-head">
+            <span class="panel-title">ACCOUNTS &amp; AI</span>
+            <button class="panel-x" data-close="panel-accounts" title="Hide panel">×</button>
           </div>
-        </div>
-
-        <div class="setting-group shortcuts-box">
-          <h2>Shortcuts &amp; System</h2>
-          <div id="shortcuts-list" class="shortcuts-row"></div>
-          <p id="system-meta" class="mist small"></p>
-        </div>
-      </section>
+          <div class="acct-line" id="acct-ai">No AI key configured yet.</div>
+          <div class="acct-sub" id="acct-sec">Keychain ready · Guardian balanced</div>
+        </section>
+      </aside>
     </main>
 
-    <!-- Bottom Command Bar -->
-    <footer id="command-bar">
-      <button id="btn-mic" class="mic-btn" title="Voice input" aria-label="Voice input">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-          <rect x="9" y="3" width="6" height="11" rx="3" />
-          <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" />
-        </svg>
-      </button>
-      <input id="cmd-input" type="text" placeholder="Ask ITACHI anything, or type a command…" autocomplete="off" />
-      <button id="btn-send" class="btn-signal">Send</button>
+    <!-- Floating Type Command Bar (appears above bottom dock when Type is active) -->
+    <div id="cmd-overlay" hidden>
+      <div class="panel cmd-box">
+        <input id="cmd-input" type="text" placeholder="Ask ITACHI anything, add a task, research a topic, or open an app…" autocomplete="off" />
+        <button id="cmd-send" class="hud-btn primary">Send</button>
+        <button id="cmd-close" class="tiny-btn" title="Close (Esc)">×</button>
+      </div>
+    </div>
+
+    <!-- Bottom Floating Dock -->
+    <footer id="dock-wrap">
+      <span class="dock-flank"></span>
+      <nav id="dock" aria-label="Controls">
+        <button class="dock-btn" data-act="talk" title="Talk (⌘⌥V)">
+          <span class="dock-circle">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+            </svg>
+          </span>
+          <span>Talk</span>
+        </button>
+        <button class="dock-btn" data-act="type" title="Type (⌘⌥Space)">
+          <span class="dock-circle">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <rect x="3" y="6" width="18" height="12" rx="2" />
+              <path d="M7 10h.01M11 10h.01M15 10h.01M17 10h.01M8 14h8" />
+            </svg>
+          </span>
+          <span>Type</span>
+        </button>
+        <button class="dock-btn active" data-act="today" title="Today / Tasks">
+          <span class="dock-circle">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <rect x="4" y="5" width="16" height="15" rx="2" />
+              <path d="M8 3v4M16 3v4M4 10h16" />
+            </svg>
+          </span>
+          <span>Today</span>
+        </button>
+        <button class="dock-btn active" data-act="system" title="System panels">
+          <span class="dock-circle">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <polyline points="3 13 8 13 10 7 14 17 16 12 21 12" />
+            </svg>
+          </span>
+          <span>System</span>
+        </button>
+        <button class="dock-btn active" data-act="storage" title="Storage panel">
+          <span class="dock-circle">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <rect x="4" y="7" width="16" height="10" rx="4" />
+              <circle cx="8.5" cy="12" r="1" fill="currentColor" />
+            </svg>
+          </span>
+          <span>Storage</span>
+        </button>
+        <button class="dock-btn active" data-act="accounts" title="Memory & Guardian">
+          <span class="dock-circle">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="M10 13a4 4 0 0 0 5.66 0l2.83-2.83a4 4 0 0 0-5.66-5.66L11 6.34" />
+              <path d="M14 11a4 4 0 0 0-5.66 0L5.51 13.83a4 4 0 0 0 5.66 5.66L13 17.66" />
+            </svg>
+          </span>
+          <span>Accounts</span>
+        </button>
+        <button class="dock-btn" data-act="deep" title="Toggle Deep Focus">
+          <span class="dock-circle">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </span>
+          <span>Deep focus</span>
+        </button>
+        <button class="dock-btn" data-act="controls" title="Controls & Settings">
+          <span class="dock-circle">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.09H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+          </span>
+          <span>Controls</span>
+        </button>
+        <button class="dock-btn" data-act="close" title="Hide ITACHI">
+          <span class="dock-circle">×</span>
+          <span>Close</span>
+        </button>
+      </nav>
+      <span class="dock-flank"></span>
     </footer>
+
+    <!-- SETTINGS / CONTROLS DRAWER (styled like first-steps.jpg!) -->
+    <div id="settings-modal" class="modal-backdrop" hidden>
+      <div class="settings-sheet">
+        <aside class="settings-nav">
+          <button class="snav active" data-tab="start">Start</button>
+          <button class="snav" data-tab="ai">AI</button>
+          <button class="snav" data-tab="tasks">Tasks</button>
+          <button class="snav" data-tab="memory">Memory</button>
+          <button class="snav" data-tab="behaviour">Behaviour</button>
+          <button class="snav" data-tab="history">History</button>
+          <button class="snav" data-tab="shortcuts">About</button>
+        </aside>
+        <div class="settings-content">
+          <button id="settings-close" class="settings-x" title="Close">×</button>
+
+          <!-- START -->
+          <div class="stab active" id="stab-start">
+            <p class="slead">Welcome. Three short steps and I'm ready.</p>
+            <h2>1. Something to think with</h2>
+            <div class="srow">
+              <div>
+                <strong>The quickest way: a free Gemini key</strong>
+                <p>Sign in with a Google account, create an API key and paste it below.</p>
+              </div>
+              <a href="#" id="quick-gemini-link" class="slink">Get a free key</a>
+            </div>
+            <div class="srow">
+              <div>
+                <strong>Paste the key</strong>
+                <p id="start-key-note">Encrypted in your macOS Keychain and sent only to Google.</p>
+              </div>
+              <div class="sinput-wrap">
+                <input id="start-gemini-key" type="password" placeholder="AIza…" class="sline-input" />
+                <button id="start-save-key" class="slink">Save</button>
+              </div>
+            </div>
+            <div class="srow">
+              <div>
+                <strong>Or another AI</strong>
+                <p>ChatGPT, Claude, OpenRouter, Groq, or local Ollama / LM Studio.</p>
+              </div>
+              <button class="slink" id="goto-ai-tab">Choose another AI</button>
+            </div>
+            <h2>2. About you</h2>
+            <div class="srow">
+              <div>
+                <strong>Call you</strong>
+                <p>How I address you (optional).</p>
+              </div>
+              <input id="set-honorific" type="text" placeholder="sir" class="sline-input right" />
+            </div>
+          </div>
+
+          <!-- AI -->
+          <div class="stab" id="stab-ai">
+            <h2>AI Provider</h2>
+            <div class="srow">
+              <div><strong>Service</strong><p>Choose your AI backend.</p></div>
+              <select id="set-provider" class="sselect"></select>
+            </div>
+            <div class="srow">
+              <div><strong>Model</strong><p>Model name used for reasoning.</p></div>
+              <input id="set-model" type="text" class="sline-input right" />
+            </div>
+            <div class="srow" id="custom-url-row" hidden>
+              <div><strong>Base URL</strong><p>OpenAI-compatible endpoint.</p></div>
+              <input id="set-custom-url" type="text" class="sline-input right" />
+            </div>
+            <div class="srow">
+              <div><strong>API Key</strong><p id="ai-key-status">Not set</p></div>
+              <div class="sinput-wrap">
+                <input id="set-apikey" type="password" placeholder="Paste key" class="sline-input" />
+                <button id="btn-save-key" class="slink">Save</button>
+              </div>
+            </div>
+            <div class="srow">
+              <div><strong>Connection test</strong><p id="ai-test-result">Run a quick ping to verify your key.</p></div>
+              <button id="btn-test-ai" class="hud-btn primary">Test</button>
+            </div>
+          </div>
+
+          <!-- TASKS -->
+          <div class="stab" id="stab-tasks">
+            <h2>Tasks &amp; Reminders</h2>
+            <form id="task-form" class="sform">
+              <input id="task-input" type="text" placeholder="Add a task…" class="sline-input" required />
+              <input id="task-due" type="datetime-local" class="sselect" />
+              <button type="submit" class="hud-btn primary">Add</button>
+            </form>
+            <ul id="modal-task-list" class="slist"></ul>
+          </div>
+
+          <!-- MEMORY -->
+          <div class="stab" id="stab-memory">
+            <h2>Memory</h2>
+            <p class="smuted">Stored locally on your Mac in SQLite.</p>
+            <form id="fact-form" class="sform">
+              <input id="fact-value" type="text" placeholder="Something to remember…" class="sline-input" required />
+              <button type="submit" class="hud-btn primary">Remember</button>
+            </form>
+            <ul id="modal-fact-list" class="slist"></ul>
+          </div>
+
+          <!-- BEHAVIOUR -->
+          <div class="stab" id="stab-behaviour">
+            <h2>Behaviour &amp; Privacy</h2>
+            <div class="srow">
+              <div><strong>Autonomy mode</strong><p>How freely Guardian permits actions.</p></div>
+              <select id="set-autonomy" class="sselect">
+                <option value="observer">Observer</option>
+                <option value="balanced">Balanced</option>
+                <option value="autonomous">Autonomous</option>
+              </select>
+            </div>
+            <div class="srow">
+              <div><strong>Original sound cues</strong><p>Play synthesized Aperture sounds.</p></div>
+              <input id="set-sounds" type="checkbox" />
+            </div>
+            <div class="srow">
+              <div><strong>Speak answers aloud</strong><p>Read replies using system speech.</p></div>
+              <input id="set-tts" type="checkbox" />
+            </div>
+            <div class="srow">
+              <div><strong>Reduce motion</strong><p>Pause rotating rings and iris pulse.</p></div>
+              <input id="set-motion" type="checkbox" />
+            </div>
+            <div class="srow">
+              <div><strong>Emergency stop</strong><p>Halt all actions until resumed.</p></div>
+              <button id="btn-stop" class="hud-btn danger">Stop everything</button>
+            </div>
+          </div>
+
+          <!-- HISTORY -->
+          <div class="stab" id="stab-history">
+            <h2>Guardian History</h2>
+            <p class="smuted" id="chain-status">Checking hash chain…</p>
+            <ul id="modal-audit-list" class="slist compact"></ul>
+          </div>
+
+          <!-- ABOUT -->
+          <div class="stab" id="stab-shortcuts">
+            <h2>ITACHI for macOS</h2>
+            <p class="smuted" id="about-meta"></p>
+            <div class="srow"><div><strong>Show cockpit</strong></div><span class="kbd" id="sc-cockpit">⌘⌥H</span></div>
+            <div class="srow"><div><strong>Type command</strong></div><span class="kbd" id="sc-type">⌘⌥Space</span></div>
+            <div class="srow"><div><strong>Talk</strong></div><span class="kbd" id="sc-talk">⌘⌥V</span></div>
+            <div class="srow"><div><strong>Dismiss</strong></div><span class="kbd" id="sc-dismiss">⌘⌥X</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="sounds.js"></script>

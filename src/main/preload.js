@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('itachi', {
   getBootstrap: () => ipcRenderer.invoke('itachi:bootstrap'),
+  getTelemetry: () => ipcRenderer.invoke('itachi:telemetry'),
   sendCommand: (text) => ipcRenderer.invoke('itachi:command', text),
   getTasks: () => ipcRenderer.invoke('itachi:tasks:list'),
   addTask: (payload) => ipcRenderer.invoke('itachi:tasks:add', payload),
@@ -25,6 +26,7 @@ contextBridge.exposeInMainWorld('itachi', {
   openPath: (p) => ipcRenderer.invoke('itachi:openPath', p),
   hideWindow: () => ipcRenderer.send('itachi:window:hide'),
   minimizeWindow: () => ipcRenderer.send('itachi:window:minimize'),
+  toggleFullscreen: () => ipcRenderer.send('itachi:window:fullscreen'),
   onEvent: (handler) => {
     const listener = (_evt, payload) => handler(payload);
     ipcRenderer.on('itachi:event', listener);

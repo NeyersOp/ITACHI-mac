@@ -7,6 +7,7 @@ const { Guardian } = require('./guardian');
 const { Router } = require('./router');
 const platform = require('./platform');
 const ai = require('./ai');
+const { getTelemetry } = require('./telemetry');
 
 let mainWindow = null;
 let tray = null;
@@ -15,6 +16,7 @@ let secrets = null;
 let guardian = null;
 let router = null;
 let reminderTimer = null;
+let telemetryTimer = null;
 
 function getAssetPath(...parts) {
   return path.join(__dirname, '..', '..', 'assets', ...parts);
@@ -29,18 +31,17 @@ function sendEvent(type, data = {}) {
 function createWindow() {
   const isMac = process.platform === 'darwin';
   mainWindow = new BrowserWindow({
-    width: 1120,
-    height: 760,
-    minWidth: 780,
-    minHeight: 540,
+    width: 1380,
+    height: 820,
+    minWidth: 1020,
+    minHeight: 640,
     show: false,
     title: 'ITACHI',
-    backgroundColor: isMac ? '#00000000' : '#0D0F11',
+    backgroundColor: '#020509',
     frame: false,
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
-    vibrancy: isMac ? 'under-window' : undefined,
+    vibrancy: isMac ? 'hud' : undefined,
     visualEffectState: isMac ? 'active' : undefined,
-    transparent: isMac,
     roundedCorners: true,
     icon: getAssetPath('icon.png'),
     webPreferences: {
@@ -151,6 +152,8 @@ function registerIpc() {
       ? { cockpit: '⌘⌥H', type: '⌘⌥Space', talk: '⌘⌥V', dismiss: '⌘⌥X' }
       : { cockpit: 'Ctrl+Alt+H', type: 'Ctrl+Alt+Space', talk: 'Ctrl+Alt+V', dismiss: 'Ctrl+Alt+X' },
   }));
+
+  ipcMain.handle('itachi:telemetry', () => getTelemetry());
 
   ipcMain.handle('itachi:command', async (_evt, text) => {
     const clean = String(text || '').trim();
@@ -291,6 +294,25 @@ function registerIpc() {
 
   ipcMain.on('itachi:window:hide', () => mainWindow && mainWindow.hide());
   ipcMain.on('itachi:window:minimize', () => mainWindow && mainWindow.minimize());
+  ipcMain.on('itachi:window:fullscreen', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setFullScreen(!mainWindow.isFullScreen());
+    }
+  });
+}
+
+function startTelemetryLoop() {
+  const push = async () => {
+    if (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible()) return;
+    try {
+      const data = await getTelemetry();
+      sendEvent('telemetry', { telemetry: data });
+    } catch {
+      // ignore transient telemetry failure
+    }
+  };
+  setTimeout(push, 400);
+  telemetryTimer = setInterval(push, 1500);
 }
 
 function startReminderLoop() {
@@ -327,6 +349,7 @@ app.whenReady().then(async () => {
   createTray();
   registerShortcuts();
   startReminderLoop();
+  startTelemetryLoop();
 
   app.on('activate', () => toggleWindow('cockpit'));
 });
@@ -334,6 +357,7 @@ app.whenReady().then(async () => {
 app.on('before-quit', () => {
   app.isQuitting = true;
   if (reminderTimer) clearInterval(reminderTimer);
+  if (telemetryTimer) clearInterval(telemetryTimer);
   globalShortcut.unregisterAll();
   if (db) db.close();
 });
