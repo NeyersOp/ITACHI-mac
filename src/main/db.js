@@ -147,7 +147,7 @@ class ItachiDb {
   _ensureDefaults() {
     const defaults = {
       provider: 'gemini',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
       customBaseUrl: 'http://localhost:11434/v1',
       autonomy: 'balanced',
       eyeStyle: 'original',
@@ -164,6 +164,12 @@ class ItachiDb {
     const now = Date.now();
     for (const [k, v] of Object.entries(defaults)) {
       this.db.run('INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES (?, ?, ?)', [k, v, now]);
+    }
+    // Migrate deprecated Gemini default models so existing installs work immediately
+    const curProv = this.get('SELECT value FROM settings WHERE key = ?', ['provider'])?.value;
+    const curModel = this.get('SELECT value FROM settings WHERE key = ?', ['model'])?.value;
+    if (curProv === 'gemini' && (curModel === 'gemini-2.5-flash' || curModel === 'gemini-2.0-flash')) {
+      this.db.run('UPDATE settings SET value = ?, updated_at = ? WHERE key = ?', ['gemini-3.5-flash-lite', now, 'model']);
     }
   }
 

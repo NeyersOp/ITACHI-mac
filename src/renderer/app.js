@@ -400,7 +400,7 @@
     $('set-motion').checked = state.settings.reducedMotion === 'true';
     const ps = state.secrets?.providers?.[p];
     $('ai-key-status').textContent = ps?.configured ? `Saved (${ps.preview})` : 'Not set';
-    $('about-meta').textContent = `v0.9.2 · ${state.system.platform} (${state.system.arch}) · ${state.system.totalMemGb} GB RAM`;
+    $('about-meta').textContent = `v0.9.3 · ${state.system.platform} (${state.system.arch}) · ${state.system.totalMemGb} GB RAM`;
     $('sc-cockpit').textContent = state.shortcuts.cockpit || '⌘⌥H';
     $('sc-type').textContent = state.shortcuts.type || '⌘⌥Space';
     $('sc-talk').textContent = state.shortcuts.talk || '⌘⌥V';

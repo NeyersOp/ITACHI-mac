@@ -665,9 +665,9 @@ body.deep-focus .panel {
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
   z-index: 8;
 }
-#notice-title { color: var(--accent-bright); font-weight: 600; }
-#notice-body { color: var(--text); }
-#notice-x { background: none; border: 0; color: var(--mist); cursor: pointer; font-size: 14px; }
+#notice-title { color: var(--accent-bright); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+#notice-body { color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+#notice-x { background: none; border: 0; color: var(--mist); cursor: pointer; font-size: 14px; flex-shrink: 0; }
 
 /* Floating Command Bar */
 #cmd-overlay {

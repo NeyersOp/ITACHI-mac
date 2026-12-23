@@ -7,9 +7,9 @@
 const PROVIDER_META = {
   gemini: {
     name: 'Google Gemini',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3.5-flash-lite',
     keyUrl: 'https://aistudio.google.com/apikey',
-    models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'],
+    models: ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-pro'],
   },
   openai: {
     name: 'OpenAI (ChatGPT)',
@@ -103,7 +103,6 @@ async function fetchJson(url, options = {}, timeoutMs = 30000) {
 
 async function askGemini({ apiKey, model, systemPrompt, history, userMessage }) {
   const m = model || PROVIDER_META.gemini.defaultModel;
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const contents = [];
   for (const h of history.slice(-12)) {
     contents.push({
@@ -113,18 +112,37 @@ async function askGemini({ apiKey, model, systemPrompt, history, userMessage }) 
   }
   contents.push({ role: 'user', parts: [{ text: userMessage }] });
 
-  const data = await fetchJson(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents,
-      generationConfig: { temperature: 0.5, maxOutputTokens: 1024 },
-    }),
-  });
-  const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
-  if (!reply) throw new Error('Gemini returned an empty response.');
-  return { text: reply, model: m, provider: 'gemini' };
+  const callModel = async (targetModel) => {
+    const cleanModel = String(targetModel).replace(/^models\//, '');
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const data = await fetchJson(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents,
+        generationConfig: { temperature: 0.5, maxOutputTokens: 1024 },
+      }),
+    });
+    const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
+    if (!reply) throw new Error('Gemini returned an empty response.');
+    return { text: reply, model: cleanModel, provider: 'gemini' };
+  };
+
+  try {
+    return await callModel(m);
+  } catch (err) {
+    // Auto-fallback if Google deprecates the selected model and names a replacement
+    const msg = String(err.message || '');
+    const suggest = msg.match(/use\s+models\/([a-z0-9._-]+)/i);
+    if (/no longer available|not found|deprecated/i.test(msg)) {
+      const nextModel = suggest ? suggest[1] : (m !== 'gemini-3.5-flash-lite' ? 'gemini-3.5-flash-lite' : null);
+      if (nextModel && nextModel !== m) {
+        return callModel(nextModel);
+      }
+    }
+    throw err;
+  }
 }
 
 async function askOpenAICompat({ provider, baseUrl, apiKey, model, systemPrompt, history, userMessage }) {
@@ -280,7 +298,7 @@ async function listModels({ provider, apiKey, customBaseUrl }) {
       .map((m) => String(m.name || '').replace(/^models\//, ''))
       .filter(Boolean)
       .slice(0, 40);
-    return { models, suggested: models.find((m) => m.includes('2.5-flash')) || models.find((m) => m.includes('flash')) || models[0] || '' };
+    return { models, suggested: models.find((m) => m.includes('3.5-flash-lite')) || models.find((m) => m.includes('flash-lite')) || models.find((m) => m.includes('flash')) || models[0] || '' };
   }
   if (p === 'anthropic') {
     return { models: PROVIDER_META.anthropic.models, suggested: PROVIDER_META.anthropic.defaultModel };
