@@ -445,7 +445,11 @@ class Router {
       systemPrompt += `\n\n${extraContext}`;
     }
     const history = this.db.listMessages(12);
-    return ai.askAI({ provider, apiKey, model, customBaseUrl, systemPrompt, history, userMessage });
+    const res = await ai.askAI({ provider, apiKey, model, customBaseUrl, systemPrompt, history, userMessage });
+    if (res?.model && res.model !== model) {
+      this.db.setSetting('model', res.model);
+    }
+    return res;
   }
 }
 

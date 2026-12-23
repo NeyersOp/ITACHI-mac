@@ -136,3 +136,12 @@ test('buildSystemPrompt includes tasks and memory facts', () => {
   assert.ok(prompt.includes('Uses Mac'));
   assert.ok(prompt.includes('Sir'));
 });
+
+test('normalizeGeminiModel strips prefixes, spaces, dots, and rejects invalid names', () => {
+  assert.equal(ai.normalizeGeminiModel('gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite');
+  assert.equal(ai.normalizeGeminiModel('  models/gemini-3.5-flash-lite. '), 'gemini-3.5-flash-lite');
+  assert.equal(ai.normalizeGeminiModel('models/models/gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite');
+  assert.equal(ai.normalizeGeminiModel('google/gemini-2.0-flash-exp:free'), 'gemini-2.0-flash-exp');
+  assert.equal(ai.normalizeGeminiModel('bad model name!'), 'gemini-3.5-flash-lite');
+  assert.equal(ai.normalizeGeminiModel(''), 'gemini-3.5-flash-lite');
+});

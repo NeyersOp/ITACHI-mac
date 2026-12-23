@@ -101,8 +101,23 @@ async function fetchJson(url, options = {}, timeoutMs = 30000) {
   }
 }
 
+function normalizeGeminiModel(raw) {
+  let s = String(raw || '').trim();
+  // Strip wrapping quotes, trailing punctuation, and repeated models/ prefixes
+  s = s.replace(/^["'`]+|["'`.,;:]+$/g, '').trim();
+  s = s.replace(/^(models\/)+/i, '');
+  s = s.replace(/^google\//i, '');
+  s = s.replace(/:generateContent.*$/i, '');
+  s = s.replace(/:free$/i, '');
+  s = s.trim();
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(s)) {
+    return PROVIDER_META.gemini.defaultModel;
+  }
+  return s;
+}
+
 async function askGemini({ apiKey, model, systemPrompt, history, userMessage }) {
-  const m = model || PROVIDER_META.gemini.defaultModel;
+  const m = normalizeGeminiModel(model || PROVIDER_META.gemini.defaultModel);
   const contents = [];
   for (const h of history.slice(-12)) {
     contents.push({
@@ -113,7 +128,7 @@ async function askGemini({ apiKey, model, systemPrompt, history, userMessage }) 
   contents.push({ role: 'user', parts: [{ text: userMessage }] });
 
   const callModel = async (targetModel) => {
-    const cleanModel = String(targetModel).replace(/^models\//, '');
+    const cleanModel = normalizeGeminiModel(targetModel);
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const data = await fetchJson(url, {
       method: 'POST',
@@ -132,11 +147,11 @@ async function askGemini({ apiKey, model, systemPrompt, history, userMessage }) 
   try {
     return await callModel(m);
   } catch (err) {
-    // Auto-fallback if Google deprecates the selected model and names a replacement
+    // Auto-fallback if Google deprecates the selected model or rejects its name format
     const msg = String(err.message || '');
     const suggest = msg.match(/use\s+models\/([a-z0-9._-]+)/i);
-    if (/no longer available|not found|deprecated/i.test(msg)) {
-      const nextModel = suggest ? suggest[1] : (m !== 'gemini-3.5-flash-lite' ? 'gemini-3.5-flash-lite' : null);
+    if (/no longer available|not found|deprecated|unexpected model name format/i.test(msg)) {
+      const nextModel = suggest ? suggest[1] : (m !== PROVIDER_META.gemini.defaultModel ? PROVIDER_META.gemini.defaultModel : null);
       if (nextModel && nextModel !== m) {
         return callModel(nextModel);
       }
@@ -316,6 +331,7 @@ async function listModels({ provider, apiKey, customBaseUrl }) {
 
 module.exports = {
   PROVIDER_META,
+  normalizeGeminiModel,
   buildSystemPrompt,
   askAI,
   listModels,

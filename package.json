@@ -1,7 +1,7 @@
 {
   "name": "itachi-mac",
   "productName": "ITACHI",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "description": "ITACHI for macOS — personal AI assistant with the original Aperture cockpit, bring-your-own AI, local SQLite memory, Guardian permissions, and native macOS controls.",
   "main": "src/main/main.js",
   "author": "PROJECT ITACHI (macOS port)",

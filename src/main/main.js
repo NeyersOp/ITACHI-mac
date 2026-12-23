@@ -279,9 +279,12 @@ function registerIpc() {
   ipcMain.handle('itachi:ai:test', async (_evt, payload) => {
     const provider = payload?.provider || db.getSetting('provider', 'gemini');
     const apiKey = payload?.apiKey || secrets.get(provider);
-    const model = payload?.model || db.getSetting('model', ai.PROVIDER_META[provider]?.defaultModel || '');
+    let model = payload?.model || db.getSetting('model', ai.PROVIDER_META[provider]?.defaultModel || '');
+    if (provider === 'gemini') model = ai.normalizeGeminiModel(model);
     const customBaseUrl = payload?.customBaseUrl || db.getSetting('customBaseUrl', 'http://localhost:11434/v1');
-    return ai.testConnection({ provider, apiKey, model, customBaseUrl });
+    const res = await ai.testConnection({ provider, apiKey, model, customBaseUrl });
+    if (res?.model) db.setSetting('model', res.model);
+    return res;
   });
 
   ipcMain.handle('itachi:messages:clear', () => {
